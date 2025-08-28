@@ -19,14 +19,16 @@ namespace _Scripts
         private void OnEnable()
         {
             SimpleEventManager.Instance.OnItemDragging += ItemDragging;
-            SimpleEventManager.Instance.OnItemIsOnPosition += ItemOnPosition;
+            SimpleEventManager.Instance.OnItemDropped += ItemNotDragging;
+            SimpleEventManager.Instance.OnItemIsOnPosition += ItemNotDragging; //todo to handle this
 
         }
 
         private void OnDisable()
         {
             SimpleEventManager.Instance.OnItemDragging -= ItemDragging;
-            SimpleEventManager.Instance.OnItemIsOnPosition -= ItemOnPosition;
+            SimpleEventManager.Instance.OnItemDropped -= ItemNotDragging;
+            SimpleEventManager.Instance.OnItemIsOnPosition -= ItemNotDragging;
 
         }
 
@@ -44,6 +46,8 @@ namespace _Scripts
 
         public void ReRollStorage()
         {
+            
+            Debug.Log(_isItemDragging);
             if (_isItemDragging) return;
 
             //reroll if we can
@@ -80,7 +84,7 @@ namespace _Scripts
             _isItemDragging = true;
         }
 
-        private void ItemOnPosition(InventoryItemUI inventoryItemUI)
+        private void ItemNotDragging(InventoryItemUI inventoryItemUI)
         {
             _isItemDragging = false;
         }
