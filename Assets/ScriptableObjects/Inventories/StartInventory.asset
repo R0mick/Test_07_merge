@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d92bdf1a914d24b266ae7b02dc6a8d, type: 3}
+  m_Name: StartInventory
+  m_EditorClassIdentifier: 
+  slotSprite: {fileID: 21300000, guid: 5b3dfa86127be4d449e7b86f20591d10, type: 3}
+  backgroundSprite: {fileID: 21300000, guid: d98b779263bd9664b90ede2838c67518, type: 3}
+  gridName: main
+  slotsCountW: 3
+  slotsCountH: 3
+  slotEdgePixelSize: 32
+  slotsPadding: 8
+  slotsSpacing: 0

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 33932140e3044178acd344293bc7393b, type: 3}
+  m_Name: Pills_1
+  m_EditorClassIdentifier: 
+  itemType: pills
+  itemLevel: 1
+  itemName: "\u041E\u0431\u0435\u0437\u0431\u0430\u043B\u0438\u0432\u0430\u044E\u0449\u0435\u0435"
+  cooldown: 8
+  isClickable: 1
+  width: 1
+  height: 1
+  sprite: {fileID: 21300000, guid: f7cdb8a4cb6af594090616e6e85a89b4, type: 3}
+  nextLevel: {fileID: 11400000, guid: 4d66222ec39f05e468ca1693186516fc, type: 2}
+  shapeData: 01
+  healValue: 10
