@@ -1,6 +1,7 @@
 ﻿using System;
 using _Scripts.InventorySystem.View;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace _Scripts
 {
@@ -35,13 +36,14 @@ namespace _Scripts
         public void ExpandInventoryByX()
         {
             if (_isItemDragging) return;
-            inventoryManager.ExpandInventory(1, 0);
+            inventoryManager.ExpandCurrentInventory(1, 0);
+            
         }
 
         public void ExpandInventoryByY()
         {
             if (_isItemDragging) return;
-            inventoryManager.ExpandInventory(0, 1);
+            inventoryManager.ExpandCurrentInventory(0, 1);
         }
 
         public void ReRollStorage()
@@ -62,6 +64,9 @@ namespace _Scripts
 
                 gameManager.CurrentReRollsDoneInRound++;
             }
+            
+            //save
+            SimpleEventManager.Instance.SaveGame();
         }
 
         public void SwitchUIToBattle()
@@ -73,10 +78,12 @@ namespace _Scripts
             
             battleManager.BattlePanel.PrepareBattlePanel();
             
-            //add maneken hp    
-            //add fill animation to maneken and player hp
-            //cooldown animation on weapon
-            //shoot and take damage animation      
+        }
+
+        public void ResetGame()
+        {
+            SimpleEventManager.Instance.ClearSaveData();
+            SceneManager.LoadScene("SampleScene");
         }
 
         private void ItemDragging(InventoryItemUI inventoryItemUI) //todo make better mechanism

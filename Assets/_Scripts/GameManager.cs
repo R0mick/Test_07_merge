@@ -1,14 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using _Scripts.Inventory;
-using _Scripts.Inventory.Model;
-using _Scripts.InventorySystem.Model;
-using _Scripts.InventorySystem.View;
+﻿using _Scripts.StorageSystem.View;
 using UnityEngine;
-using UnityEngine.Serialization;
-using UnityEngine.UI;
-using UnityEngine.UIElements;
 
 namespace _Scripts
 {
@@ -62,10 +53,26 @@ namespace _Scripts
 
         private void Start()
         {
-            for (int i = 0; i < itemsInStartRoll; i++)
+            //check load if exist -> load game condition, else -> start new
+
+            inventoryManager.CreateStartInventory();
+            if (SimpleEventManager.Instance.SaveExistRequest())
             {
-                inventoryManager.CreateRandomItem(1);
+                SimpleEventManager.Instance.LoadGame();
             }
+            else
+            {
+                CreateStartItems();
+            }
+            
+            
+        }
+
+        private void CreateStartItems()
+        {
+            inventoryManager.CreateInventoryItem("pistol", 1);
+            inventoryManager.CreateInventoryItem("gun", 1);
+            inventoryManager.CreateInventoryItem("coffee", 1);
         }
 
 

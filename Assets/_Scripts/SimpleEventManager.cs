@@ -46,16 +46,16 @@ namespace _Scripts
         }
         
         
-        public event Action<InventoryItem> OnItemMerged;
-        public void ItemMerged(InventoryItem item)
+        public event Action<InventoryItemUI> OnItemMerged;
+        public void ItemMerged(InventoryItemUI itemUI)
         {
-            OnItemMerged?.Invoke(item);
+            OnItemMerged?.Invoke(itemUI);
         }
         
-        public event Action<InventoryItem> OnItemPlacedOnGridManually;
-        public void ItemPlacedOnGridManually(InventoryItem item)
+        public event Action<InventoryItemUI> OnItemPlacedOnGridManually;
+        public void ItemPlacedOnGridManually(InventoryItemUI itemUI)
         {
-            OnItemPlacedOnGridManually?.Invoke(item);
+            OnItemPlacedOnGridManually?.Invoke(itemUI);
         }
         
         public event Action<ItemDataSo> OnItemClicked;
@@ -89,6 +89,31 @@ namespace _Scripts
         public void UnitHeals(PlayerUnit playerUnit)
         {
             OnUnitHeals?.Invoke(playerUnit);
+        }
+        
+        
+        public event Action OnSaveGame;
+        public void SaveGame()
+        {
+            OnSaveGame?.Invoke();
+        }
+        
+        public event Action OnLoadGame;
+        public void LoadGame()
+        {
+            OnLoadGame?.Invoke();
+        }
+        
+        public event Action OnClearSaveData;
+        public void ClearSaveData()
+        {
+            OnClearSaveData?.Invoke();
+        }
+        
+        public event Func<bool> OnSaveExistRequest;
+        public bool SaveExistRequest()
+        {
+            return OnSaveExistRequest != null && OnSaveExistRequest.Invoke();
         }
     }
 }

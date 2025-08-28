@@ -1,5 +1,4 @@
-﻿using _Scripts.Inventory.Model;
-using _Scripts.InventorySystem.Model;
+﻿using _Scripts.InventorySystem.Model;
 
 namespace _Scripts.StorageSystem.Model
 {

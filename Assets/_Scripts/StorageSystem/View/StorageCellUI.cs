@@ -1,4 +1,5 @@
-﻿using _Scripts.InventorySystem.View;
+﻿using _Scripts.Enums;
+using _Scripts.InventorySystem.View;
 using _Scripts.StorageSystem.Model;
 using UnityEngine;
 
@@ -34,11 +35,11 @@ namespace _Scripts.StorageSystem.View
                 itemUi.IsOverlappingStorageCell = true;
             }
 
-            if (!itemUi.IsItemInStorage)
+            if (itemUi.CurrentItemsPlace != ItemPlace.InStorage)
             {
                 if (itemUi.IsOnPosition)
                 {
-                    itemUi.IsItemInStorage = true;
+                    itemUi.CurrentItemsPlace = ItemPlace.InStorage;
                     other.transform.SetParent(gameObject.transform);
                 }
             }
@@ -78,7 +79,7 @@ namespace _Scripts.StorageSystem.View
             }
             else
             {
-                Debug.Log(_storage);
+                //Debug.Log(_storage);
                 _storage.AddStorageCell(out _storageCell); //cool
             }
         }

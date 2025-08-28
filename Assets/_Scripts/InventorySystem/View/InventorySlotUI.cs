@@ -1,5 +1,4 @@
-﻿using _Scripts.Inventory.Model;
-using _Scripts.InventorySystem.Data;
+﻿using _Scripts.InventorySystem.Data;
 using _Scripts.InventorySystem.Model;
 using UnityEngine;
 using UnityEngine.EventSystems;

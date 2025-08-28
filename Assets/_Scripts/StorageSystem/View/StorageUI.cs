@@ -1,15 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using _Scripts.InventorySystem.Model;
 using _Scripts.InventorySystem.View;
 using _Scripts.StorageSystem.Model;
-using _Scripts.StorageSystem.View;
 using UnityEngine;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
 
-namespace _Scripts //todo to fix merge from cell to cell (need to delete cell) ||||  to fix -> if merging - not highlight inv slots
+namespace _Scripts.StorageSystem.View //todo to fix merge from cell to cell (need to delete cell) ||||  to fix -> if merging - not highlight inv slots
 {
     public class StorageUI : MonoBehaviour
     {
@@ -78,14 +75,14 @@ namespace _Scripts //todo to fix merge from cell to cell (need to delete cell) |
                 //itemUi.TargetStorageGo = gameObject;
                 //itemUi.transform.SetParent(globalItemBuffer.transform);
 
-                RemoveCellContainsItem(other.GetComponent<InventoryItemUI>().GetInventoryItem());
+                RemoveCellContainsItem(other.GetComponent<InventoryItemUI>());
                 UpdateStorageVisuals();
             }
         }
 
-        public void PlaceItem(GameObject itemGo, bool isPlaceManually)
+        public void PlaceItemInStorage(GameObject itemGo, bool isPlaceManually)
         {
-            Debug.Log("Place item in storage");
+            //Debug.Log($"Place item {itemGo.name} in storage");
 
             var cellUIScript = GetEmptyCellUI();
             var cellUIGo = cellUIScript.gameObject;
@@ -108,6 +105,9 @@ namespace _Scripts //todo to fix merge from cell to cell (need to delete cell) |
             itemGoScript.ActualStorageUI = this;
 
             UpdateStorageVisuals();
+            
+            //save
+            SimpleEventManager.Instance.SaveGame();
         }
         
 
@@ -133,9 +133,9 @@ namespace _Scripts //todo to fix merge from cell to cell (need to delete cell) |
             return cellUIScript;
         }
 
-        public void RemoveCellContainsItem(InventoryItem item)
+        public void RemoveCellContainsItem(InventoryItemUI itemUI)
         {
-            var cellUI = storageCellsUIList.Find(x => x.StorageCell.Item == item);
+            var cellUI = storageCellsUIList.Find(x => x.StorageCell.Item == itemUI.GetInventoryItem());
             if (cellUI != null)
             {
                 _storage.RemoveStorageCell(cellUI.StorageCell);

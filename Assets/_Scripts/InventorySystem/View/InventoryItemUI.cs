@@ -1,14 +1,11 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
-using _Scripts.Inventory.Model;
+using _Scripts.Enums;
 using _Scripts.InventorySystem.Data;
 using _Scripts.InventorySystem.Model;
 using _Scripts.StorageSystem.View;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace _Scripts.InventorySystem.View
@@ -18,7 +15,8 @@ namespace _Scripts.InventorySystem.View
         
         //technical
         private InventoryItem _inventoryItem;
-        private readonly float _mouseChasingSpeed = 20f; //20
+        private readonly float _mouseChasingSpeed = 50f; //20
+        private readonly float _returnOnPositionSpeed = 20f; //20
         private RectTransform _rectTransform;
         private Vector2 _targetMousePosition;
         private Coroutine _returnCoroutine;
@@ -28,13 +26,14 @@ namespace _Scripts.InventorySystem.View
         [Header("Dynamic fields")] 
         [SerializeField] private bool isDragging;
 
-        [SerializeField] private bool isItemOnGrid;
-        [SerializeField] private bool isItemInStorage;
+        [SerializeField] private ItemPlace currentItemsPlace; //todo storage by default now (can add some buffer if we create item)
+        /*[SerializeField] private bool isItemOnGrid;
+        [SerializeField] private bool isItemInStorage;*/
         [SerializeField] private bool isOnPosition;
 
         //[SerializeField] private bool canPlaceToSlot;
         [SerializeField] private GameObject targetSlotGo;
-        [SerializeField] private GameObject previousSlotGo;
+        [SerializeField] private GameObject previousSlotGo; //current top left position slot 
         [SerializeField] private GameObject previousSlotGoBackup;
 
         //[SerializeField] private bool canPlaceToStorageCell;
@@ -50,17 +49,23 @@ namespace _Scripts.InventorySystem.View
             set => isDragging = value;
         }
 
-        public bool IsItemOnGrid
+        public ItemPlace CurrentItemsPlace
+        {
+            get => currentItemsPlace;
+            set => currentItemsPlace = value;
+        }
+
+        /*public bool IsItemOnGrid
         {
             get => isItemOnGrid;
             set => isItemOnGrid = value;
-        }
+        }*/
 
-        public bool IsItemInStorage
+        /*public bool IsItemInStorage
         {
             get => isItemInStorage;
             set => isItemInStorage = value;
-        }
+        }*/
 
         public bool IsOnPosition
         {
@@ -99,7 +104,7 @@ namespace _Scripts.InventorySystem.View
         }
 
 
-        private InventoryGrid GridItemBelongsTo { get; set; }
+        public InventoryGrid GridItemBelongsTo { get; set; }
 
         public StorageUI ActualStorageUI { get; set; }
 
@@ -143,7 +148,7 @@ namespace _Scripts.InventorySystem.View
 
             //add and init merge component
             var mergeUI = gameObject.AddComponent<MergeUI>();
-            mergeUI.Initialize(this,_inventoryItem, gameObject.GetComponent<Image>());
+            mergeUI.Initialize(this, gameObject.GetComponent<Image>());
             mergeUI.OriginalColor = GetComponent<Image>().color;
         }
 
@@ -233,7 +238,7 @@ namespace _Scripts.InventorySystem.View
                 else if (PreviousSlotGo != null)
                 {
                     MoveToGo(PreviousSlotGo);
-                    PlaceItemOnGrid(GridItemBelongsTo, PreviousSlotGo.GetComponent<InventorySlotUI>(),false);
+                    PlaceItemOnGrid(GridItemBelongsTo, PreviousSlotGo.GetComponent<InventorySlotUI>(),false); 
 
                 }
                 else if (PreviousStorageCellGo != null)
@@ -243,7 +248,7 @@ namespace _Scripts.InventorySystem.View
                 else if (TargetStorageGo != null)
                 {
                     MoveToGo(TargetStorageGo);
-                    ActualStorageUI.PlaceItem(gameObject, false);
+                    ActualStorageUI.PlaceItemInStorage(gameObject, false); //todo need to handle move/place ongrid/instorage. need to place -> then move -> on position (blocks move)?
                 }
 
             }
@@ -279,13 +284,13 @@ namespace _Scripts.InventorySystem.View
                 _movingDistance = Vector2.Distance(myCorner, targetCorner);
 
                 _rectTransform.position = Vector2.Lerp(_rectTransform.position, targetPosition,
-                    _mouseChasingSpeed * Time.deltaTime);
+                    _returnOnPositionSpeed * Time.deltaTime);
             }
             else
             {
                 _movingDistance = Vector2.Distance(targetGo.transform.position, gameObject.transform.position);
                 _rectTransform.position = Vector2.Lerp(_rectTransform.position, targetGo.transform.position,
-                    _mouseChasingSpeed * Time.deltaTime);
+                    _returnOnPositionSpeed * Time.deltaTime);
             }
 
             if (_movingDistance < 0.5f)
@@ -313,15 +318,15 @@ namespace _Scripts.InventorySystem.View
 
 
             //_currentOverlappedCenterOfSlots.Clear(); 
-            if (IsItemOnGrid)
+            if (CurrentItemsPlace == ItemPlace.OnGrid)
             {
-                GridItemBelongsTo.RemoveItem(_inventoryItem); //need cause we place item in this grid position if drop.
-                IsItemOnGrid = false;
+                GridItemBelongsTo.RemoveItem(_inventoryItem); //needed cause we place item in this grid position if drop.
+                CurrentItemsPlace = ItemPlace.Hovering;
             }
 
-            if (IsItemInStorage)
+            if (CurrentItemsPlace == ItemPlace.InStorage)
             {
-                IsItemInStorage = false;
+                CurrentItemsPlace = ItemPlace.Hovering;
             }
         }
 
@@ -485,19 +490,19 @@ namespace _Scripts.InventorySystem.View
                 return;
             }
             
-            if (isPlaceManually) //teleport on position todo (we can use anchored position (need to configure item and slot for this))
+            if (isPlaceManually) //teleport on position ( todo (we can use anchored position (need to configure item and slot for this))
             {
                 //take
-                if (IsItemOnGrid)
+                if (CurrentItemsPlace== ItemPlace.OnGrid)
                 {
                     GridItemBelongsTo.RemoveItem(_inventoryItem);
-                    IsItemOnGrid = false;
+                    //CurrentItemsPlace = ItemPlace.OnGrid;
                 }
 
-                if (IsItemInStorage)
+                /*if (CurrentItemsPlace == ItemPlace.InStorage) //if it will be need to update storage values
                 {
-                    IsItemInStorage = false;
-                }
+                    CurrentItemsPlace = ItemPlace.InStorage;
+                }*/
                 
                 
                 //move
@@ -528,7 +533,7 @@ namespace _Scripts.InventorySystem.View
             previousSlotGoBackup = previousSlotGo;
             
             grid.PlaceItem(_inventoryItem, topLeftSlot.InventorySlot.SlotX, topLeftSlot.InventorySlot.SlotY);
-            IsItemOnGrid = true;
+            CurrentItemsPlace = ItemPlace.OnGrid;
             GridItemBelongsTo = grid;
 
             transform.SetParent(_itemsContainer.transform);
@@ -536,7 +541,10 @@ namespace _Scripts.InventorySystem.View
             //CanPlaceToSlot = false; //clean flag after placing item
             CleanOverlappedSlots();
             //Debug.Log(_currentOverlappedCenterOfSlots.Count);
-            SimpleEventManager.Instance.ItemPlacedOnGridManually(_inventoryItem);
+            SimpleEventManager.Instance.ItemPlacedOnGridManually(this);
+            
+            //save
+            SimpleEventManager.Instance.SaveGame();
 
             
         }

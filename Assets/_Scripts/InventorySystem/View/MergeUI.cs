@@ -11,7 +11,7 @@ namespace _Scripts.InventorySystem.View
         MergeUI : MonoBehaviour //todo separate merge logic in system/manager (canmerge/merge). detect logic stays here
     {
         private InventoryItemUI _inventoryItemUI;
-        private InventoryItem _inventoryItem;
+        //private InventoryItem _inventoryItem;
         private Image _image;
 
         public Color OriginalColor { get; set; } //todo to change on unic sprites
@@ -170,10 +170,10 @@ namespace _Scripts.InventorySystem.View
 
 
 
-        public void Initialize(InventoryItemUI inventoryItemUI, InventoryItem inventoryItem, Image image)
+        public void Initialize(InventoryItemUI inventoryItemUI, Image image)
         {
             _inventoryItemUI = inventoryItemUI;
-            _inventoryItem = inventoryItem;
+            //_inventoryItem = inventoryItem;
             _image = image;
             
         }
@@ -183,10 +183,10 @@ namespace _Scripts.InventorySystem.View
             var otherInventoryItem = otherInventoryItemUi.GetInventoryItem();
 
             Debug.Log("other item type: "+ otherInventoryItem.ItemType);
-            Debug.Log("this item type: "+ _inventoryItem.ItemType);
+            Debug.Log("this item type: "+ _inventoryItemUI.GetInventoryItem().ItemType);
             
             
-            if (otherInventoryItem.ItemType.Equals(_inventoryItem.ItemType) && otherInventoryItem.ItemLevel.Equals(_inventoryItem.ItemLevel))
+            if (otherInventoryItem.ItemType.Equals(_inventoryItemUI.GetInventoryItem().ItemType) && otherInventoryItem.ItemLevel.Equals(_inventoryItemUI.GetInventoryItem().ItemLevel))
             {
                 if (otherInventoryItem.NextLevelSo != null)
                 {
@@ -209,11 +209,11 @@ namespace _Scripts.InventorySystem.View
 
             otherInventoryItemUi.UpdateViewAfterMerge();
             
-            SimpleEventManager.Instance.ItemMerged(_inventoryItem);
+            SimpleEventManager.Instance.ItemMerged(_inventoryItemUI);
 
             Destroy(gameObject);
 
-            
+            SimpleEventManager.Instance.SaveGame();
         }
 
         private void OnItemIsOnPosition(InventoryItemUI itemUi)

@@ -1,7 +1,4 @@
-﻿using System;
-using _Scripts.InventorySystem.Model;
-
-namespace _Scripts.Inventory.Model
+﻿namespace _Scripts.InventorySystem.Model
 {
     public class InventorySlot
     {

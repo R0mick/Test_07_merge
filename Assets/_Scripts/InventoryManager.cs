@@ -1,8 +1,10 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using _Scripts.Enums;
 using _Scripts.InventorySystem.Data;
 using _Scripts.InventorySystem.Model;
 using _Scripts.InventorySystem.View;
+using _Scripts.StorageSystem.View;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -36,27 +38,27 @@ namespace _Scripts
         private InventoryGrid _inventoryGridCurrent;
 
         //private readonly List<GameObject> _spawnedGrids = new ();
-        private readonly List<GameObject> _spawnedItems = new ();
+        private readonly List<GameObject> _allItemsGoList = new ();
         private readonly List<GameObject> _spawnedInventorySlots = new (); //todo dictionary?
 
 
-        private void Awake()
+        /*private void Awake()
         {
             CreateStartInventory();
-        }
+        }*/
 
 
         private void OnEnable()
         {
-            SimpleEventManager.Instance.OnItemMerged += RemoveItemGoFromListByInventoryItem;
+            SimpleEventManager.Instance.OnItemMerged += RemoveItemGoFromAllItemsGoList;
         }
         
         private void OnDisable()
         {
-            SimpleEventManager.Instance.OnItemMerged -= RemoveItemGoFromListByInventoryItem;
+            SimpleEventManager.Instance.OnItemMerged -= RemoveItemGoFromAllItemsGoList;
         }
 
-        private void CreateStartInventory()
+        public void CreateStartInventory()
         {
              //configuring inventory-----
             //-create inventory model
@@ -72,8 +74,8 @@ namespace _Scripts
             //-background
             backgroundRectTransform.sizeDelta = new Vector2(backgroundWidth, backgroundHeight);
             
-            Debug.Log(backgroundWidth);
-            Debug.Log(backgroundHeight);
+            //Debug.Log(backgroundWidth);
+            //Debug.Log(backgroundHeight);
             
             //-slot container
             slotsContainerRectTransform.sizeDelta = new Vector2(backgroundWidth, backgroundHeight);
@@ -95,11 +97,12 @@ namespace _Scripts
                     _spawnedInventorySlots.Add(slotGo);
                 }
             }
-            
+            Canvas.ForceUpdateCanvases(); //!! need to update layout on canvas before calculating corners (we can use anchored position instead) //handle placing items in default inventory from start
             //_spawnedGrids.Add(inventoryItemPrefab);
         }
 
-        public void CreateInventoryItem(string itemType, int itemLvl)
+        //puts item in storage by default
+        public InventoryItemUI CreateInventoryItem(string itemType, int itemLvl)
         {
             var targetItem = itemsSo.Find(x => x.ItemType.Equals(itemType) && x.ItemLevel == itemLvl);
             if (targetItem != null)
@@ -107,12 +110,15 @@ namespace _Scripts
                 InventoryItem gun = new InventoryItem(targetItem);
                 GameObject itemGo = Instantiate(inventoryItemPrefab, globalItemsBuffer.transform);
                 itemGo.GetComponent<InventoryItemUI>().InitializeInventoryItemUI(gun, startInventoryDataSo,itemsContainer);
+                _allItemsGoList.Add(itemGo);// handle auto save in place in storage (can't find item in AllItems cause we add it after placing method)
                 PlaceItemInStorageSlotManually(itemGo.GetComponent<InventoryItemUI>());
-                _spawnedItems.Add(itemGo);
+
+                return itemGo.GetComponent<InventoryItemUI>();
             }
             else
             {
                 Debug.Log($"Item {itemType} lvl {itemLvl} is not found in itemsSo list");
+                return null;
             }
         }
 
@@ -126,15 +132,19 @@ namespace _Scripts
 
         public void PlaceItemInStorageSlotManually(InventoryItemUI inventoryItemUi)
         {
-            storageUI.PlaceItem(inventoryItemUi.gameObject, true);
+            storageUI.PlaceItemInStorage(inventoryItemUi.gameObject, true);
         }
 
         public void PlaceItemOnGridManually(InventoryItemUI inventoryItemUI, Vector2Int position)
         {
-            
-            var targetSlotUi = _spawnedInventorySlots.Find(slot =>
-                slot.GetComponent<InventorySlotUI>().InventorySlot.SlotX.Equals(position.x) && slot.GetComponent<InventorySlotUI>().InventorySlot.SlotY.Equals(position.y)).GetComponent<InventorySlotUI>(); //todo add dictionary <grid,slots list>
 
+            if (!TryFindSlotUI(position, out var targetSlotUi))
+            {
+                Debug.LogError($"Can't find slot {position.x}:{position.y} for {inventoryItemUI.GetInventoryItem().ItemName} {inventoryItemUI.GetInventoryItem().ItemLevel}. Can't place item");
+                return; 
+            }
+            
+            
             if (!_inventoryGridCurrent.CanPlaceItem(inventoryItemUI.GetInventoryItem(), position.x, position.y))
             {
                 Debug.LogWarning($"Can't place item on grid \"{_inventoryGridCurrent.GridName}\" position {position.x},{position.y}" );
@@ -145,6 +155,31 @@ namespace _Scripts
             
         }
 
+        private bool TryFindSlotUI(Vector2Int position, out InventorySlotUI slotUI) //todo add dictionary <grid,slots list>
+        {
+            /*InventorySlotUI targetSlotUi = _spawnedInventorySlots.Find(slot =>
+                    slot.GetComponent<InventorySlotUI>().InventorySlot.SlotX.Equals(position.x) &&
+                    slot.GetComponent<InventorySlotUI>().InventorySlot.SlotY.Equals(position.y))
+                .GetComponent<InventorySlotUI>();*/
+
+            var slotGo  = _spawnedInventorySlots.Find(slot =>
+            {
+                var ui = slot.GetComponent<InventorySlotUI>();
+                return ui.InventorySlot.SlotX == position.x && ui.InventorySlot.SlotY == position.y;
+            });
+
+
+            if (slotGo  == null)
+            {
+                slotUI = null;
+                return false;
+            }
+
+            slotUI = slotGo.GetComponent<InventorySlotUI>();
+            return true;
+
+        }
+
         public InventoryGrid GetCurrentGrid()
         {
             return _inventoryGridCurrent;
@@ -152,7 +187,7 @@ namespace _Scripts
 
         public List<GameObject> GetSpawnedItems()
         {
-            return _spawnedItems;
+            return _allItemsGoList;
         }
 
         public List<GameObject> GetSpawnedSlots()
@@ -162,28 +197,63 @@ namespace _Scripts
 
         public List<InventoryItemUI> GetItemsUIOnGrid()
         {
-            var list = _spawnedItems.FindAll(i => i.GetComponent<InventoryItemUI>().IsItemOnGrid).Select(go => go.GetComponent<InventoryItemUI>())
+            var list = _allItemsGoList.FindAll(i => i.GetComponent<InventoryItemUI>().CurrentItemsPlace == ItemPlace.OnGrid).Select(go => go.GetComponent<InventoryItemUI>())
                 .ToList();;
             
             return list;
         }
+        
+        public List<InventoryItemUI> GetItemsUIInStorage()
+        {
+            var list = _allItemsGoList.FindAll(i => i.GetComponent<InventoryItemUI>().CurrentItemsPlace == ItemPlace.InStorage).Select(go => go.GetComponent<InventoryItemUI>())
+                .ToList();
+            
+            return list;
+        }
+        
+        public List<InventoryItemUI> GetHoveringItemsUI() //handle hover in storage //todo need to fix (check itemUI Update section)
+        {
+            var list = _allItemsGoList.FindAll(i => i.GetComponent<InventoryItemUI>().CurrentItemsPlace == ItemPlace.Hovering).Select(go => go.GetComponent<InventoryItemUI>())
+                .ToList();
+            
+            return list;
+        }
 
-        public void ExpandInventory(int plusX, int plusY) //todo extract duplicate  code
+        public void ExpandCurrentInventory(Vector2Int targetSize)
+        {
+            
+            int x = targetSize.x;
+            int y = targetSize.y;
+
+            int currentX = _inventoryGridCurrent.GridWidth;
+            int currentY = _inventoryGridCurrent.GridHeight;
+            
+            ExpandCurrentInventory(x-currentX, y-currentY);
+        }
+        
+        public void ExpandCurrentInventory(int plusX, int plusY) //todo extract duplicate  code
         {
             var newWidth = _inventoryGridCurrent.GridWidth + plusX;
             var newHeight = _inventoryGridCurrent.GridHeight + plusY;
             
             
             //new expanded grid
+            if (newWidth == _inventoryGridCurrent.GridWidth && newHeight == _inventoryGridCurrent.GridHeight)
+            {
+                Debug.Log("ExpandCurrentInventory the same width or height. Skipping..");
+                return;
+            }
+            
+            //new expanded grid
             if (newWidth <= _inventoryGridCurrent.GridWidth && newHeight <= _inventoryGridCurrent.GridHeight)
             {
-                Debug.LogWarning("ExpandInventory has less or equal width or height");
+                Debug.LogWarning("ExpandCurrentInventory has less or equal width or height");
                 return;
             }
 
             if (newWidth > 5 || newHeight > 5) //todo to So
             {
-                Debug.LogWarning("ExpandInventory has maximum grids");
+                Debug.LogWarning("ExpandCurrentInventory has maximum grids");
                 return;
             }
             
@@ -248,41 +318,44 @@ namespace _Scripts
             
             Canvas.ForceUpdateCanvases(); //!! need to update layout on canvas before calculating corners (we can use anchored position instead)
             
-            //put items on expanded grid
+            //put (return) items on expanded grid
             foreach (var pair in itemsPositionsOnOldGrid)
             {
-                
-                
-                
-                
                 var itemUI = FindItemUIByInventoryItem(pair.Key);
-                
                 
                 Debug.Log(itemUI);
                 Debug.Log(pair.Key + " : " + pair.Value);
                 PlaceItemOnGridManually(itemUI,new Vector2Int(pair.Value.x,pair.Value.y));
             }
             
+            
+            //save
+            SimpleEventManager.Instance.SaveGame();
+            
         }
 
-        private void RemoveItemGoFromListByInventoryItem(InventoryItem item)
+        private void RemoveItemGoFromAllItemsGoList(InventoryItemUI itemUI)
         {
-            //Debug.Log(_spawnedItems.Count);
+            //Debug.Log(_allItemsGoList.Count);
             
-            var targetGo = (FindGoByInventoryItem(item));
+            var targetGo = FindGoByInventoryItemUI(itemUI);
             if (targetGo != null)
             {
-                _spawnedItems.Remove(targetGo);
+                _allItemsGoList.Remove(targetGo);
             }
-            //Debug.Log(_spawnedItems.Count);
+            else
+            {
+                Debug.LogError($"Cant find itemGo in list by {itemUI}");
+            }
+            //Debug.Log(_allItemsGoList.Count);
         }
 
-        private GameObject FindGoByInventoryItem(InventoryItem item)
+        private GameObject FindGoByInventoryItemUI(InventoryItemUI itemUI)
         {
-            foreach (var itemGo in _spawnedItems)
+            foreach (var itemGo in _allItemsGoList)
             {
-                var targetItem = itemGo.GetComponent<InventoryItemUI>().GetInventoryItem();
-                if (targetItem.Equals(item))
+                var targetItem = itemGo.GetComponent<InventoryItemUI>();
+                if (targetItem.Equals(itemUI))
                 {
                     return itemGo;
                 }
@@ -292,7 +365,7 @@ namespace _Scripts
         
         private InventoryItemUI FindItemUIByInventoryItem(InventoryItem item)
         {
-            foreach (var itemGo in _spawnedItems)
+            foreach (var itemGo in _allItemsGoList)
             {
                 var targetItemUI = itemGo.GetComponent<InventoryItemUI>();
                 if (targetItemUI.GetInventoryItem().Equals(item))
@@ -307,28 +380,46 @@ namespace _Scripts
         {
             
             List<InventoryItemUI> toRemove = new List<InventoryItemUI>();
-            foreach (var itemGo in _spawnedItems)
+            foreach (var itemGo in _allItemsGoList)
             {
                 var targetItemUI = itemGo.GetComponent<InventoryItemUI>();
-                if (targetItemUI.IsItemInStorage)
+                if (targetItemUI.CurrentItemsPlace == ItemPlace.InStorage)
                 {
                     toRemove.Add(targetItemUI);
                 }
             }
-
-            Debug.Log(toRemove.Count);
             
             if (toRemove.Count > 0)
             {
                 foreach (var itemUI in toRemove)
                 {
-                    storageUI.RemoveCellContainsItem(itemUI.GetInventoryItem());
-                    RemoveItemGoFromListByInventoryItem(itemUI.GetInventoryItem());
+                    storageUI.RemoveCellContainsItem(itemUI);
+                    RemoveItemGoFromAllItemsGoList(itemUI);
                     Destroy(itemUI.gameObject);
                 }
                
             }
 
+        }
+
+        public void RemoveAllItemsFromInventory()
+        {
+            var items = GetItemsUIOnGrid();
+            //Debug.Log(_allItemsGoList.Count);
+            foreach (var itemUI in items)
+            {
+                var grid = itemUI.GridItemBelongsTo;
+                grid.RemoveItem(itemUI.GetInventoryItem());
+                RemoveItemGoFromAllItemsGoList(itemUI);
+                Destroy(itemUI.gameObject);
+            }
+            //Debug.Log(_allItemsGoList.Count);
+        }
+
+        public void RemoveAllItemsFromGame()
+        {
+            RemoveAllItemsFromInventory();
+            RemoveAllItemsFromStorage();
         }
         
     }
